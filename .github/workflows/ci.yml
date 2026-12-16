@@ -12,6 +12,8 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Only trusted refs use RunsOn. Fork pull requests keep GitHub-hosted runners.
+# Clear CI_LINUX_RUNNER_8CPU to restore hosted execution for every job.
 jobs:
   # Check names are "ci (macos-latest)" and "ci (ubuntu-latest)". Branch
   # protection in docs/DEVELOPMENT-CONTROL.md requires both. macOS team
@@ -22,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'ubuntu-latest' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_LINUX_RUNNER_8CPU == 'runs-on' && format('runs-on={0}/runner=8cpu-linux-x64/ram=32', github.run_id) || matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
